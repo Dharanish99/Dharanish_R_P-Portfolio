@@ -1,0 +1,250 @@
+@import "tailwindcss";
+
+/* ── Design Tokens ── */
+:root {
+  --background: #F5EFE6;
+  --foreground: #111111;
+  --accent: #4F6F52;
+  --gold: #BCA37F;
+  --muted: #7C7468;
+  --surface: #E8DED1;
+  --border: #D8CDBE;
+  --dark: #2A2A2A;
+
+  /* Typography scale */
+  --font-display: var(--font-space-grotesk), 'Space Grotesk', system-ui, sans-serif;
+  --font-heading: var(--font-space-grotesk), 'Space Grotesk', system-ui, sans-serif;
+  --font-body: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', monospace;
+
+  /* Sizes */
+  --hero-display: clamp(3.5rem, 10vw, 9rem);
+  --section-title: clamp(2.5rem, 7vw, 6rem);
+  --large-statement: clamp(2rem, 5vw, 4rem);
+  --body: 1.0625rem;
+  --small-label: 0.8125rem;
+
+  /* Scroll offset for anchors */
+  --scroll-offset: 80px;
+}
+
+/* ── Tailwind v4 Theme Tokens ── */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-gold: var(--gold);
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-dark: var(--dark);
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+/* ── Base Styles ── */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-size: var(--body);
+  line-height: 1.6;
+  overflow-x: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* Prevent horizontal scroll on mobile */
+  max-width: 100vw;
+}
+
+/* ── Selection ── */
+::selection {
+  background-color: var(--gold);
+  color: var(--foreground);
+}
+
+::-moz-selection {
+  background-color: var(--gold);
+  color: var(--foreground);
+}
+
+/* ── Focus Ring ── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ── Scroll Anchor Offset ── */
+section[id] {
+  scroll-margin-top: var(--scroll-offset);
+}
+
+/* ── Typography ── */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+h1 { font-size: var(--hero-display); }
+h2 { font-size: var(--section-title); }
+h3 { font-size: var(--large-statement); }
+
+/* ── Cursor Blink ── */
+@keyframes cursor-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.cursor-blink {
+  animation: cursor-blink 1s step-end infinite;
+}
+
+/* ── Noise Overlay ── */
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  mix-blend-mode: multiply;
+}
+
+/* ── Grid Overlay ── */
+.grid-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+
+.grid-overlay.visible {
+  opacity: 0.3;
+}
+
+/* ── Section Label ── */
+.section-label {
+  font-family: var(--font-mono);
+  font-size: var(--small-label);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+}
+
+/* ── Scroll Progress Bar ── */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background-color: var(--accent);
+  z-index: 60;
+  transform-origin: left;
+  transition: none;
+}
+
+/* ── SR Only ── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  .cursor-blink {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* ── Mobile Safety Net ── */
+/* Ensures content is visible even if JS IntersectionObserver fails to trigger.
+   This animation runs once after a 4s delay, setting opacity to 1. */
+@keyframes mobile-safety-reveal {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Safety: all sections and their direct content must be visible */
+  section h2,
+  section h3,
+  section p,
+  section > div {
+    animation: mobile-safety-reveal 0.5s ease-out 4.5s both;
+  }
+
+  /* Prevent min-h-screen from creating oversized sections on mobile */
+  section {
+    min-height: auto !important;
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+  }
+
+  /* The hero section should still fill the screen */
+  #hero {
+    min-height: 100dvh !important;
+    min-height: 100vh !important;
+  }
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--surface);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
