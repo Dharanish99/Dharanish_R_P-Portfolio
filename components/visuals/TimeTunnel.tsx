@@ -1,7 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/utils/cn";
-
 interface TimeTunnelProps {
   isVisible: boolean;
   isMobile: boolean;

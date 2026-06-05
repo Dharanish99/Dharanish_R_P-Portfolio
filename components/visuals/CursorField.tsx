@@ -43,24 +43,17 @@ export default function CursorField({ className }: { className?: string }) {
       className={cn("absolute inset-0 pointer-events-none z-[5]", className)}
       aria-hidden="true"
     >
-      {dots.map((dot, i) => {
-        const age = (Date.now() - dot.age) / 2000;
-        return (
-          <div
-            key={`${dot.age}-${i}`}
-            className="absolute rounded-full bg-accent/20"
-            style={{
-              left: dot.x,
-              top: dot.y,
-              width: 4 + age * 6,
-              height: 4 + age * 6,
-              opacity: 1 - age,
-              transform: "translate(-50%, -50%)",
-              transition: "opacity 0.3s",
-            }}
-          />
-        );
-      })}
+      {dots.map((dot, i) => (
+        <div
+          key={`${dot.age}-${i}`}
+          className="absolute rounded-full bg-accent/20 cursor-dot"
+          style={{
+            left: dot.x,
+            top: dot.y,
+            transform: "translate(-50%, -50%)",
+          }}
+        />
+      ))}
     </div>
   );
 }

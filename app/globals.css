@@ -248,3 +248,21 @@ h3 { font-size: var(--large-statement); }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted);
 }
+
+/* ── Cursor Dot Animation ── */
+@keyframes dot-fade-grow {
+  0% {
+    width: 4px;
+    height: 4px;
+    opacity: 1;
+  }
+  100% {
+    width: 10px;
+    height: 10px;
+    opacity: 0;
+  }
+}
+
+.cursor-dot {
+  animation: dot-fade-grow 2s forwards linear;
+}

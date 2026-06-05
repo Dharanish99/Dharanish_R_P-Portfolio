@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { siteConfig } from "@/lib/constants/site";
 import { runTypingSequence } from "@/lib/animation/textTyping";
 import { useReducedMotion } from "@/components/providers/ReducedMotionProvider";
@@ -12,160 +13,251 @@ const typingSequence = [
   { text: "I build intelligent systems.", pauseAfter: 1200, eraseAfter: false },
 ];
 
+type HeroPhase =
+  | "introTyping"
+  | "introComplete"
+  | "heroTransitioning"
+  | "finalHeroVisible";
+
 export default function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const transitionTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const hasCompletedTypingRef = useRef(false);
+
   const [typedText, setTypedText] = useState("");
-  const [isTypingDone, setIsTypingDone] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [phase, setPhase] = useState<HeroPhase>("introTyping");
   const [showGrid, setShowGrid] = useState(false);
+
   const reducedMotion = useReducedMotion();
 
-  const handleTypingComplete = useCallback(() => {
-    setIsTypingDone(true);
-    setTimeout(() => setIsExpanded(true), 600);
-    setTimeout(() => setShowGrid(true), 1200);
+  const clearTransitionTimers = useCallback(() => {
+    transitionTimersRef.current.forEach(clearTimeout);
+    transitionTimersRef.current = [];
   }, []);
+
+  const startFinalReveal = useCallback(() => {
+    if (hasCompletedTypingRef.current) return;
+
+    hasCompletedTypingRef.current = true;
+    clearTransitionTimers();
+
+    setPhase("introComplete");
+
+    transitionTimersRef.current = [
+      setTimeout(() => {
+        setShowGrid(true);
+        setPhase("heroTransitioning");
+      }, 700),
+
+      setTimeout(() => {
+        setPhase("finalHeroVisible");
+      }, 1450),
+    ];
+  }, [clearTransitionTimers]);
 
   useEffect(() => {
     if (reducedMotion) {
-      setTypedText("I build intelligent systems.");
-      setIsTypingDone(true);
-      setIsExpanded(true);
       setShowGrid(true);
+      setTypedText(siteConfig.fullName);
+      setPhase("finalHeroVisible");
+      hasCompletedTypingRef.current = true;
       return;
     }
 
     const controller = new AbortController();
 
-    // Delay before starting typing
     const startTimer = setTimeout(() => {
       runTypingSequence(typingSequence, {
         typeSpeed: 55,
         eraseSpeed: 30,
         onType: (text) => setTypedText(text),
-        onComplete: handleTypingComplete,
+        onComplete: startFinalReveal,
         signal: controller.signal,
       });
     }, 1000);
 
-    // Safety fallback: if typing hasn't completed in 8s, force it
     const safetyTimer = setTimeout(() => {
-      if (!isTypingDone) {
+      if (!hasCompletedTypingRef.current) {
         setTypedText("I build intelligent systems.");
-        handleTypingComplete();
+        startFinalReveal();
       }
-    }, 8000);
+    }, 10000);
 
     return () => {
       clearTimeout(startTimer);
       clearTimeout(safetyTimer);
+      clearTransitionTimers();
       controller.abort();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reducedMotion, handleTypingComplete]);
+  }, [reducedMotion, startFinalReveal, clearTransitionTimers]);
+
+  const isIntro = phase === "introTyping" || phase === "introComplete";
+  const isTransitioning = phase === "heroTransitioning";
+  const isFinal = phase === "finalHeroVisible";
+  const showFinalHero = isTransitioning || isFinal;
 
   return (
     <section
       ref={sectionRef}
       id="hero"
-      className="relative min-h-screen min-h-dvh flex flex-col items-center justify-center overflow-hidden"
+      className="relative min-h-screen min-h-dvh overflow-hidden"
       aria-label="Hero section"
     >
-      {/* Accessible static heading (always in DOM for screen readers) */}
-      <h1 className="sr-only">
-        {siteConfig.name} — {siteConfig.role}. {siteConfig.tagline}
-      </h1>
+      {!isFinal && (
+        <h1 className="sr-only">
+          {siteConfig.fullName} — {siteConfig.role}. {siteConfig.tagline}
+        </h1>
+      )}
 
-      {/* Grid background */}
       <div
         className={cn("grid-overlay", showGrid && "visible")}
         aria-hidden="true"
       />
 
-      {/* Radial expand effect — smaller on mobile */}
+      {/* Initial centered typing sequence */}
       <div
         className={cn(
-          "absolute inset-0 transition-all duration-[2s] ease-out pointer-events-none",
-          isExpanded ? "opacity-100" : "opacity-0"
+          "absolute inset-0 z-10 flex items-center justify-center px-5 sm:px-8",
+          "transition-all duration-700 ease-out",
+          isIntro
+            ? "opacity-100 translate-y-0"
+            : "pointer-events-none opacity-0 -translate-y-2"
         )}
-        aria-hidden="true"
+        aria-hidden={!isIntro}
       >
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[600px] h-[300px] sm:h-[600px] rounded-full border border-border/30 opacity-40" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] sm:w-[900px] h-[500px] sm:h-[900px] rounded-full border border-border/20 opacity-30" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] sm:w-[1200px] h-[700px] sm:h-[1200px] rounded-full border border-border/10 opacity-20" />
+        <div className="w-full max-w-5xl text-center">
+          <div
+            className="hero-text-style font-normal"
+            style={{ fontSize: "var(--hero-display)" }}
+          >
+            <span className="text-foreground">{typedText}</span>
+            <span
+              className={cn(
+                "ml-1 inline-block h-[0.85em] w-[2px] bg-accent align-middle sm:w-[3px]",
+                phase === "introTyping" && "cursor-blink"
+              )}
+              aria-hidden="true"
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Typing area */}
-      <div className="relative z-10 text-center px-4 sm:px-6 max-w-4xl w-full">
-        {/* Typing text */}
-        <div
-          className={cn(
-            "font-display transition-all duration-1000",
-            isTypingDone ? "mb-6 sm:mb-8" : "mb-0"
-          )}
-          style={{ fontSize: "var(--hero-display)" }}
-          aria-hidden="true"
-        >
-          <span className="text-foreground break-words">{typedText}</span>
-          <span
+      {/* Final split hero */}
+      <div
+        className={cn(
+          "relative z-10 min-h-screen min-h-dvh",
+          "flex items-center",
+          "transition-opacity duration-700 ease-out",
+          showFinalHero ? "opacity-100" : "pointer-events-none opacity-0"
+        )}
+        aria-hidden={!showFinalHero}
+      >
+        <div className="mx-auto w-full max-w-[92rem] px-5 py-20 sm:px-8 md:px-12 lg:px-20">
+          <div
             className={cn(
-              "inline-block w-[2px] sm:w-[3px] h-[0.85em] bg-accent ml-1 align-middle",
-              !isTypingDone && "cursor-blink"
+              "grid items-center gap-10 md:grid-cols-[minmax(0,1fr)_minmax(280px,0.72fr)] lg:gap-16",
+              "min-h-[calc(100dvh-10rem)]"
             )}
-          />
-        </div>
+          >
+            {/* Left content */}
+            <div className="order-1 flex flex-col justify-center">
+              <h1
+                className={cn(
+                  "hero-text-style whitespace-nowrap font-normal leading-[0.95]",
+                  "transition-all duration-700 ease-out",
+                  showFinalHero
+                    ? "translate-y-0 opacity-100"
+                    : "translate-y-4 opacity-0"
+                )}
+                style={{
+                  fontSize: "clamp(3.6rem, 7.4vw, 7.2rem)",
+                }}
+              >
+                {siteConfig.fullName}
+              </h1>
 
-        {/* Expanded hero content */}
-        <div
-          className={cn(
-            "transition-all duration-1000 ease-out",
-            isExpanded
-              ? "opacity-100 translate-y-0"
-              : "opacity-0 translate-y-6 pointer-events-none"
-          )}
-        >
-          <p className="text-muted text-sm sm:text-lg md:text-xl mb-2 font-mono tracking-wide">
-            {siteConfig.role}
-          </p>
-          <p className="text-foreground/70 text-sm sm:text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
-            {siteConfig.tagline}
-          </p>
+              <div
+                className={cn(
+                  "mt-6 space-y-5 sm:mt-7 md:mt-8",
+                  "transition-all duration-700 ease-out delay-100",
+                  isFinal
+                    ? "translate-y-0 opacity-100"
+                    : "translate-y-4 opacity-0"
+                )}
+              >
+                <p className="font-mono text-sm tracking-wide text-muted sm:text-base md:text-lg">
+                  {siteConfig.role}
+                </p>
+
+                <p className="max-w-2xl text-base leading-relaxed text-foreground/70 sm:text-lg md:text-xl">
+                  {siteConfig.tagline}
+                </p>
+
+                <div className="pt-3">
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-muted sm:text-xs">
+                      Enter the system
+                    </span>
+                    <span className="h-px w-10 bg-accent/45" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right portrait — frameless cutout */}
+            <div
+              className={cn(
+                "order-2 flex items-end justify-center md:justify-end",
+                "transition-all duration-1000 ease-out delay-200",
+                isFinal
+                  ? "translate-y-0 scale-100 opacity-100"
+                  : "translate-y-8 scale-[0.98] opacity-0"
+              )}
+            >
+              <div className="relative flex w-full max-w-[360px] justify-center sm:max-w-[420px] md:max-w-[440px] lg:max-w-[500px]">
+                <div
+                  className="absolute left-1/2 top-[46%] h-[78%] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface/35 blur-3xl"
+                  aria-hidden="true"
+                />
+
+                <div
+                  className="absolute left-1/2 top-[46%] h-[78%] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-border/20"
+                  aria-hidden="true"
+                />
+
+                <Image
+                  src="/images/profile.png"
+                  alt="Portrait of Dharanish R P, AI and Machine Learning Engineer"
+                  width={520}
+                  height={720}
+                  priority
+                  className="relative z-[1] h-auto w-full object-contain"
+                  style={{
+                    filter: "drop-shadow(0 18px 34px rgba(17, 17, 17, 0.08))",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Scroll hint */}
+      {/* Decorative corner metadata */}
       <div
         className={cn(
-          "absolute bottom-6 sm:bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 sm:gap-3",
-          "transition-all duration-700 delay-500",
-          isExpanded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-        )}
-      >
-        <span className="text-muted text-[10px] sm:text-xs font-mono tracking-widest uppercase">
-          Enter the system
-        </span>
-        <div className="w-px h-6 sm:h-8 bg-accent/50 relative overflow-hidden">
-          <div className="absolute inset-x-0 h-3 bg-accent animate-bounce" />
-        </div>
-      </div>
-
-      {/* Corner coordinates — decorative detail, hidden on small mobile */}
-      <div
-        className={cn(
-          "absolute top-4 sm:top-6 left-4 sm:left-6 font-mono text-[9px] sm:text-[10px] text-muted/40 transition-opacity duration-1000",
-          "hidden sm:block",
-          isExpanded ? "opacity-100" : "opacity-0"
+          "pointer-events-none absolute left-4 top-4 hidden font-mono text-[9px] text-muted/40 transition-opacity duration-1000 sm:left-6 sm:top-6 sm:block sm:text-[10px]",
+          showFinalHero ? "opacity-100" : "opacity-0"
         )}
         aria-hidden="true"
       >
         <div>SYS.INIT</div>
         <div>v1.0.0</div>
       </div>
+
       <div
         className={cn(
-          "absolute top-4 sm:top-6 right-4 sm:right-6 font-mono text-[9px] sm:text-[10px] text-muted/40 transition-opacity duration-1000",
-          "hidden sm:block",
-          isExpanded ? "opacity-100" : "opacity-0"
+          "pointer-events-none absolute right-4 top-4 hidden text-right font-mono text-[9px] text-muted/40 transition-opacity duration-1000 sm:right-6 sm:top-6 sm:block sm:text-[10px]",
+          showFinalHero ? "opacity-100" : "opacity-0"
         )}
         aria-hidden="true"
       >

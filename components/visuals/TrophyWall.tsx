@@ -1,13 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import { cn } from "@/lib/utils/cn";
+import { useMemo } from "react";
 
 interface TrophyWallProps {
   isVisible: boolean;
 }
 
 export default function TrophyWall({ isVisible }: TrophyWallProps) {
+  // Pre-compute random dust particle values to avoid hydration mismatch
+  const dustParticles = useMemo(() =>
+    Array.from({ length: 15 }, (_, i) => ({
+      id: i,
+      x: 100 + ((i * 137.508) % 200),
+      y: ((i * 97.31 + 23) % 200),
+      r: 0.5 + ((i * 73.7 + 11) % 100) / 100,
+      dur: 2 + ((i * 51.3 + 7) % 300) / 100,
+      begin: 1.5 + ((i * 89.1 + 3) % 100) / 100,
+    })),
+  []);
+
   return (
     <div className="relative" aria-hidden="true">
       {/* Wall texture - stone grid pattern */}
@@ -118,35 +129,31 @@ export default function TrophyWall({ isVisible }: TrophyWallProps) {
         </g>
 
         {/* Carved dust particles */}
-        {isVisible && Array.from({ length: 15 }).map((_, i) => {
-          const x = 100 + Math.random() * 200;
-          const y = Math.random() * 200;
-          return (
-            <circle
-              key={`dust-${i}`}
-              cx={x}
-              cy={y}
-              r={0.5 + Math.random()}
-              fill="var(--border)"
-              opacity={0.3}
-            >
-              <animate
-                attributeName="cy"
-                values={`${y};${y + 30}`}
-                dur={`${2 + Math.random() * 3}s`}
-                begin={`${1.5 + Math.random()}s`}
-                fill="freeze"
-              />
-              <animate
-                attributeName="opacity"
-                values="0.3;0"
-                dur={`${2 + Math.random() * 3}s`}
-                begin={`${1.5 + Math.random()}s`}
-                fill="freeze"
-              />
-            </circle>
-          );
-        })}
+        {isVisible && dustParticles.map((p) => (
+          <circle
+            key={`dust-${p.id}`}
+            cx={p.x}
+            cy={p.y}
+            r={p.r}
+            fill="var(--border)"
+            opacity={0.3}
+          >
+            <animate
+              attributeName="cy"
+              values={`${p.y};${p.y + 30}`}
+              dur={`${p.dur}s`}
+              begin={`${p.begin}s`}
+              fill="freeze"
+            />
+            <animate
+              attributeName="opacity"
+              values="0.3;0"
+              dur={`${p.dur}s`}
+              begin={`${p.begin}s`}
+              fill="freeze"
+            />
+          </circle>
+        ))}
 
         {/* Gold light sweep across winner trophy */}
         {isVisible && (

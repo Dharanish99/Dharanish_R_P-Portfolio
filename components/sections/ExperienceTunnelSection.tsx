@@ -15,13 +15,16 @@ export default function ExperienceTunnelSection() {
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    setIsMobile(window.innerWidth < 768);
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
+    const timeoutId = setTimeout(handleResize, 0);
 
     if (reducedMotion || !sectionRef.current) {
       setIsVisible(true);
-      return () => window.removeEventListener("resize", handleResize);
+      return () => {
+        window.removeEventListener("resize", handleResize);
+        clearTimeout(timeoutId);
+      };
     }
 
     const observer = createScrollObserver(sectionRef.current, () => {
@@ -31,6 +34,7 @@ export default function ExperienceTunnelSection() {
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", handleResize);
+      clearTimeout(timeoutId);
     };
   }, [reducedMotion]);
 

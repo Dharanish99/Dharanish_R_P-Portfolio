@@ -1,11 +1,12 @@
 export const siteConfig = {
   name: "Dharanish",
+  fullName: "Dharanish R P",
   role: "AI & Machine Learning Engineer",
   tagline: "Building intelligent systems that work in the real world, not just in notebooks.",
   bio: "AI Engineer focused on building practical AI systems that solve real-world problems. Passionate about Edge AI, Local LLMs, Computer Vision, AI Infrastructure, and rapid product development through hackathons and engineering projects.",
-  email: "replace-with-real-email",
-  linkedin: "replace-with-linkedin-url",
-  github: "replace-with-github-url",
+  email: "dharanishrp@gmail.com",
+  linkedin: "https://www.linkedin.com/in/dharanish-8072346187jp",
+  github: "https://github.com/Dharanish99",
 };
 
 export const navSections = [

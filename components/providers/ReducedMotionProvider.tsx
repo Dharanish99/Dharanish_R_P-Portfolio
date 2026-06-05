@@ -13,11 +13,14 @@ export default function ReducedMotionProvider({ children }: { children: ReactNod
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
+    const timeoutId = setTimeout(() => setReduced(mq.matches), 0);
 
     const handler = (e: MediaQueryListEvent) => setReduced(e.matches);
     mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
+    return () => {
+      mq.removeEventListener("change", handler);
+      clearTimeout(timeoutId);
+    };
   }, []);
 
   return (

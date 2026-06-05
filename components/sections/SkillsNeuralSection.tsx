@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createScrollObserver } from "@/lib/animation/scrollObserver";
 import { useReducedMotion } from "@/components/providers/ReducedMotionProvider";
-import { skills } from "@/lib/constants/skills";
 import NeuralNetwork from "@/components/visuals/NeuralNetwork";
 import SectionLabel from "@/components/ui/SectionLabel";
 import { cn } from "@/lib/utils/cn";
@@ -16,14 +15,16 @@ export default function SkillsNeuralSection() {
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    setIsMobile(window.innerWidth < 768);
-
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
+    const timeoutId = setTimeout(handleResize, 0);
 
     if (reducedMotion || !sectionRef.current) {
       setIsVisible(true);
-      return () => window.removeEventListener("resize", handleResize);
+      return () => {
+        window.removeEventListener("resize", handleResize);
+        clearTimeout(timeoutId);
+      };
     }
 
     const observer = createScrollObserver(sectionRef.current, () => {
@@ -33,11 +34,9 @@ export default function SkillsNeuralSection() {
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", handleResize);
+      clearTimeout(timeoutId);
     };
   }, [reducedMotion]);
-
-  // Mobile skill categories
-  const mobileCategories = ["AI", "AI Systems", "Language", "Frontend", "Backend", "Database"];
 
   return (
     <section
@@ -52,7 +51,7 @@ export default function SkillsNeuralSection() {
         <h2
           id="skills-heading"
           className={cn(
-            "mb-6 transition-all duration-1000",
+            "mb-4 transition-all duration-1000",
             isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
           )}
           style={{ fontSize: "var(--section-title)" }}
@@ -66,59 +65,12 @@ export default function SkillsNeuralSection() {
             isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           )}
         >
-          A living network of skills — interconnected, evolving, and purpose-driven.
+          A neural systems view of skills, domains, and engineering focus.
         </p>
 
-        {/* Desktop: Neural network graph */}
-        {isMobile === false && (
-          <NeuralNetwork isVisible={isVisible} />
-        )}
-
-        {/* Mobile or SSR fallback: Skill constellation (vertical list) */}
-        {(isMobile === true || isMobile === null) && (
-          <div className="space-y-3">
-            {mobileCategories.map((category) => {
-              const categorySkills = skills.filter((s) => s.category === category);
-              if (categorySkills.length === 0) return null;
-
-              return (
-                <div key={category} className="mb-4 sm:mb-6">
-                  <h3
-                    className={cn(
-                      "font-mono text-xs uppercase tracking-widest mb-3",
-                      category === "AI Systems" ? "text-gold" : "text-accent"
-                    )}
-                  >
-                    {category}
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {categorySkills.map((skill, i) => (
-                      <button
-                        key={skill.name}
-                        className={cn(
-                          "px-3 sm:px-4 py-2 sm:py-2.5 rounded-sm border text-xs sm:text-sm font-medium",
-                          "transition-all duration-500 min-h-[44px]",
-                          "focus-visible:ring-2 focus-visible:ring-accent",
-                          isVisible
-                            ? "opacity-100 translate-y-0"
-                            : "opacity-0 translate-y-3",
-                          category === "AI Systems"
-                            ? "border-gold/30 bg-gold/5 text-foreground hover:bg-gold/10"
-                            : "border-border bg-surface/50 text-foreground hover:bg-surface"
-                        )}
-                        style={{
-                          transitionDelay: isVisible ? `${0.3 + i * 0.08}s` : "0s",
-                        }}
-                        aria-label={`${skill.name}: ${skill.description}`}
-                      >
-                        {skill.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+        {/* Render network once we know the viewport — prevents hydration mismatch */}
+        {isMobile !== null && (
+          <NeuralNetwork isVisible={isVisible} isMobile={isMobile} />
         )}
       </div>
     </section>

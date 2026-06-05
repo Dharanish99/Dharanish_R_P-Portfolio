@@ -17,15 +17,16 @@ export default function ProjectsGalaxySection() {
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    const mobile = window.innerWidth < 768;
-    setIsMobile(mobile);
-
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
+    const timeoutId = setTimeout(handleResize, 0);
 
     if (reducedMotion || !sectionRef.current) {
       setIsVisible(true);
-      return () => window.removeEventListener("resize", handleResize);
+      return () => {
+        window.removeEventListener("resize", handleResize);
+        clearTimeout(timeoutId);
+      };
     }
 
     const observer = createScrollObserver(sectionRef.current, () => {
@@ -35,6 +36,7 @@ export default function ProjectsGalaxySection() {
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", handleResize);
+      clearTimeout(timeoutId);
     };
   }, [reducedMotion]);
 
